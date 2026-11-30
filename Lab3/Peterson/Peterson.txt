@@ -1,0 +1,77 @@
+/* Homework Lab 4: Safety & Progress (II) - Peterson's Algorithm
+*
+* Name: Ida Kallevik
+* Surname: Tollaksen
+*
+* Name: Inderjot
+* Surname: Singh
+*
+* Name: Felix Ricketts
+* Surname: Mason
+*/
+
+const False = 0
+const True = 1
+
+range Bool = False..True
+set BoolActions = {setTrue, setFalse, [False], [True]}
+BOOLVAR = VAL[False],
+VAL[v:Bool] = (setTrue -> VAL[True]
+              |setFalse -> VAL[False]
+              |[v] -> VAL[v]
+              ).
+
+range Card = 1..2
+set CardActions = {set1, set2, [1], [2]}
+CARDVAR = VAL[1],
+VAL[i:Card] = (set1 -> VAL[1]
+              |set2 -> VAL[2]
+              |[i] -> VAL[i]
+              ).
+
+||FLAGS = (flag1:BOOLVAR || flag2:BOOLVAR || turn:CARDVAR).
+
+/*
+ * A neighbor will rais his flag and gives the turn to the other neighbor.
+ * Then he checks the other flag, and only if it is up he checks the turn.
+ * If it's the other ones turn he goes back to TEST and checks again.
+ */
+NEIGHBOR1 = (flag1.setTrue -> turn.set2 -> TEST),
+TEST = (flag2[raised:Bool] ->
+          if (!raised) then (enter -> exit -> flag1.setFalse -> NEIGHBOR1)
+          else (turn[t:Card] ->
+                  if (t == 2) then TEST
+                  else (enter -> exit -> flag1.setFalse -> NEIGHBOR1))
+       ) + {{flag1,flag2}.BoolActions, turn.CardActions}.
+
+NEIGHBOR2 = (flag2.setTrue -> turn.set1 -> TEST),
+TEST = (flag1[raised:Bool] ->
+          if (!raised) then (enter -> exit -> flag2.setFalse -> NEIGHBOR2)
+          else (turn[t:Card] ->
+                  if (t == 1) then TEST
+                  else (enter -> exit -> flag2.setFalse -> NEIGHBOR2))
+       ) + {{flag1,flag2}.BoolActions, turn.CardActions}.
+
+/*
+ * Safety, if both flags are up, turn can only be 1 or 2
+ * only one of them can go in. 
+ *
+ * The safety check on FIELD did not find any errors.
+ */
+property MUTEX = (n1.enter -> n1.exit -> MUTEX
+                 |n2.enter -> n2.exit -> MUTEX).
+
+||FIELD = (n1:NEIGHBOR1 || n2:NEIGHBOR2 || {n1,n2}::FLAGS || MUTEX).
+
+progress ENTER1 = {n1.enter}   // NEIGHBOR 1 always gets to enter
+progress ENTER2 = {n2.enter}   // NEIGHBOR 2 always gets to enter
+
+/*
+ * Greedy was the same as the previus lab, raising the flag gets high priority.
+ * Last lab gave a livelock on this, but now the turn fixes it. 
+ * If a neighbor comes back fast he gives the turn away, 
+ * so the other neighbor ends up geting in. 
+ *
+ * Both the safety and progress found no errors for GREEDY.
+ */
+||GREEDY = FIELD << {n1.flag1.setTrue, n2.flag2.setTrue}.

@@ -1,4 +1,3 @@
-
 public class Flags {
     private boolean flag_alice;
     private boolean flag_bob;
